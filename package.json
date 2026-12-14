@@ -1,0 +1,12 @@
+{
+  "name": "vercel-cicd-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Demo: GitHub Actions CI/CD -> automated Jest tests -> auto deploy to Vercel",
+  "scripts": {
+    "test": "jest --ci"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
