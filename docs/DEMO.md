@@ -3,7 +3,7 @@
 **Ma'am ka task:** "Project mein koi change karo aur push karo. Push hote hi woh change live site par nazar aana chahiye. Vercel ki credentials pipeline mein secrets ki tarah hon, aur push par pipeline khud deploy kare."
 
 - **Repo:** https://github.com/asjadajji212-collab/vercel-cicd-demo
-- **Live site:** (deploy ke baad Vercel wala URL, neeche "Live URL" section dekho)
+- **Live site:** https://vercel-cicd-demo-mu.vercel.app
 
 ---
 
