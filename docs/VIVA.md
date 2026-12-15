@@ -111,6 +111,54 @@ Jest ka **assertion**: actual value ko expected value se compare karta hai. Matc
 - Integration test kai hisson ko saath mila kar test karta hai.
 - Mere tests mostly unit tests hain.
 
+## E2. Load Testing (JMeter)
+
+**Q-J1. JMeter kya hai?**
+Apache ka open-source tool hai, Java mein bana hua. Ye website/API par bohat saare virtual users ek saath bhej kar **performance aur load testing** karta hai.
+
+**Q-J2. Unit testing (Jest) aur load testing (JMeter) mein farq?**
+- Jest dekhta hai ke code **sahi** kaam karta hai ya nahi, maslan function ka output theek hai.
+- JMeter dekhta hai ke site **load mein** kitni fast aur stable hai: bohat saare users par response time aur errors kitne hain.
+
+**Q-J3. Mere JMeter test mein kya hota hai?**
+- **Thread Group**: 20 virtual users (threads), 5 second ramp-up, har user 10 dafa request bhejta hai. Kul 200 requests.
+- **HTTP Request sampler**: live site par `GET /`.
+- **Assertions** (teen):
+  1. Response code 200 ho.
+  2. Page mein `<h1>` ho.
+  3. Har response 3 second se kam mein aaye.
+
+**Q-J4. Thread Group, Sampler, Assertion, Listener kya hain?**
+- **Thread Group**: kitne users, kitni dafa, kitni der mein start hon.
+- **Sampler**: request ki qisam, maslan HTTP GET.
+- **Assertion**: response ko check karne ka rule (pass/fail).
+- **Listener/Report**: natije dikhata hai. Main `-e -o` se HTML dashboard banata hun.
+
+**Q-J5. Ramp-up period kya hai?**
+Woh waqt jisme saare users dheere dheere start hote hain. Mera ramp-up 5 second hai, yani 20 users 5 second mein shuru hote hain, sab ek hi lamhe mein nahi.
+
+**Q-J6. Pipeline mein JMeter kaise chalta hai?**
+`load-test` job `needs: deploy` hai, yani deploy ke baad chalti hai. Isme ye steps hain:
+1. Java 17 setup
+2. JMeter download (cache ke saath)
+3. `jmeter -n -t tests/load/load-test.jmx ...` (`-n` matlab non-GUI mode)
+4. `statistics.json` se failed requests ginte hain. Agar 0 se zyada hon to job fail ho jati hai.
+5. HTML report artifact ke taur par upload hoti hai.
+
+**Q-J7. Non-GUI mode (`-n`) kyun?**
+CI server par screen nahi hoti. GUI sirf test plan **banane** ke liye hota hai, chalane ke liye non-GUI use karte hain kyunke ye fast hai aur kam memory leta hai.
+
+**Q-J8. JMeter test plan kis format mein hota hai?**
+`.jmx` file mein, jo XML format hai. Mera plan `tests/load/load-test.jmx` hai.
+
+**Q-J9. Load test fail ho to kya hota hai?**
+Pipeline red ho jati hai aur GitHub email bhej deta hai. Lekin site pehle hi deploy ho chuki hoti hai, kyunke load test **live** site par hi ho sakta hai. Ye "post-deployment verification" hai. Masla ho to `git revert` karke rollback kar sakte hain.
+
+**Q-J10. Load, Stress aur Spike testing mein farq?**
+- **Load**: normal ya expected users ke saath test.
+- **Stress**: had se zyada users, taake pata chale site kab toot-ti hai.
+- **Spike**: achanak bohat saare users ek dam aa jayen.
+
 ## F. Tricky / Follow-up
 
 **Q28. Test fail ho to kya hota hai?**
@@ -139,4 +187,4 @@ PR abhi review mein hota hai aur main mein merge nahi hua hota. Us par sirf test
 ---
 
 ## Ek minute ka summary (agar ma'am kahein "apna project explain karo")
-> "Mera project ek static website hai jo GitHub par hai. Maine GitHub Actions ki CI/CD pipeline banayi hai, file `.github/workflows/deploy.yml`. Jab main `main` branch par push karta hun to pehle **test job** chalti hai jo Jest ke automated tests run karti hai. Agar tests pass hon to **deploy job** chalti hai, jo Vercel CLI se project build kar ke production par deploy karti hai. Vercel ki credentials (token, org ID, project ID) GitHub **Secrets** mein encrypted hain, code mein nahi. Maine Vercel ka apna Git auto-deploy band kiya hua hai, is liye deployment sirf pipeline se hoti hai. Agar tests fail hon to deploy rukk jati hai aur live site safe rehti hai."
+> "Mera project ek static website hai jo GitHub par hai. Maine GitHub Actions ki CI/CD pipeline banayi hai, file `.github/workflows/deploy.yml`. Jab main `main` branch par push karta hun to pehle **test job** chalti hai jo Jest ke automated tests run karti hai. Agar tests pass hon to **deploy job** chalti hai, jo Vercel CLI se project build kar ke production par deploy karti hai. Vercel ki credentials (token, org ID, project ID) GitHub **Secrets** mein encrypted hain, code mein nahi. Maine Vercel ka apna Git auto-deploy band kiya hua hai, is liye deployment sirf pipeline se hoti hai. Deploy ke baad ek **JMeter load test** chalta hai jo live site par 20 users se 200 requests bhej kar check karta hai ke koi fail na ho aur response 3 second se kam ho. Agar tests fail hon to deploy rukk jati hai aur live site safe rehti hai."

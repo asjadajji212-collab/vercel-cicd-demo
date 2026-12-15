@@ -55,3 +55,57 @@ jobs:
 
       - name: Deploy to Vercel
         run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+  load-test:
+    name: Load Test (JMeter)
+    needs: deploy                     # deploy hone ke baad live site par load test
+    runs-on: ubuntu-latest
+    env:
+      JMETER_VERSION: "5.6.3"
+      SITE_HOST: vercel-cicd-demo-mu.vercel.app
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Java (JMeter ke liye zaroori)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache JMeter
+        id: cache-jmeter
+        uses: actions/cache@v4
+        with:
+          path: apache-jmeter-${{ env.JMETER_VERSION }}
+          key: jmeter-${{ env.JMETER_VERSION }}
+
+      - name: Install JMeter
+        if: steps.cache-jmeter.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o jmeter.tgz https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-${JMETER_VERSION}.tgz
+          tar -xzf jmeter.tgz
+
+      - name: Run load test (20 users x 10 requests)
+        run: |
+          apache-jmeter-${JMETER_VERSION}/bin/jmeter -n \
+            -t tests/load/load-test.jmx \
+            -Jhost=${SITE_HOST} -Jusers=20 -Jloops=10 \
+            -Jjmeter.save.saveservice.output_format=csv \
+            -l results.jtl -e -o jmeter-report
+
+      - name: Check results (koi request fail ho to pipeline fail)
+        run: |
+          total=$(jq '.Total.sampleCount' jmeter-report/statistics.json)
+          failed=$(jq '.Total.errorCount' jmeter-report/statistics.json)
+          avg=$(jq '.Total.meanResTime | floor' jmeter-report/statistics.json)
+          echo "Total requests: $total | Failed: $failed | Avg response: ${avg} ms"
+          echo "### JMeter Load Test: $total requests, $failed failed, avg ${avg} ms" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$failed" -gt 0 ]; then echo "Load test FAILED"; exit 1; fi
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-report
+          path: jmeter-report

@@ -26,6 +26,7 @@ Settings → Secrets and variables → Actions kholo. Ma'am ko teen secrets dikh
 - `on: push` → main branch par push hote hi pipeline chalti hai.
 - **test job** → `npm ci` aur `npm test` (Jest automated tests).
 - **deploy job** → `needs: test` ki wajah se sirf tests pass hone par chalti hai. Isme `vercel pull`, `vercel build`, `vercel deploy --prebuilt --prod` hote hain.
+- **load-test job (JMeter)** → `needs: deploy`. Deploy ke baad live site par 20 virtual users × 10 requests (kul 200) bhejta hai. Ek bhi request fail ho to pipeline red ho jati hai. HTML report artifact mein milti hai.
 
 ## Step 3: Change karo aur push karo (asal demo)
 1. `public/index.html` kholo.
@@ -45,6 +46,10 @@ Settings → Secrets and variables → Actions kholo. Ma'am ko teen secrets dikh
 GitHub → **Actions** tab kholo. Naya run nazar aayega:
 - 🟡 → ✅ **Automated Tests (Jest)** (takreeban 15 second)
 - 🟡 → ✅ **Deploy to Vercel (Production)** (takreeban 30–60 second)
+- 🟡 → ✅ **Load Test (JMeter)** (takreeban 30–60 second)
+
+Run ke **Summary** page par JMeter ka natija likha hota hai (maslan "200 requests, 0 failed, avg 50 ms").
+Neeche **Artifacts** mein `jmeter-report` hai. Use download karke `index.html` kholo, JMeter ki poori HTML report (graphs ke saath) nazar aayegi.
 
 Deploy job ke log mein end par **Production URL** likha hota hai.
 

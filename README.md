@@ -75,6 +75,7 @@ Deploy job ke log ke end mein **production URL** milega.
 - `on: push` (main) → pipeline trigger.
 - **test job:** checkout → Node 20 → `npm ci` → `npm test` (Jest).
 - **deploy job:** `needs: test` (tests pass hon tabhi) → Vercel CLI install → `vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod`.
+- **load-test job:** `needs: deploy`. JMeter (`tests/load/load-test.jmx`) live site par 20 users × 10 requests bhejta hai. Ek bhi request fail ho to job fail. HTML report artifact mein milti hai.
 - Pull request par sirf tests chalte hain, deploy nahi.
 
 ## Local commands
